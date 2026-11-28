@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>HTML 서비스 아이디어 보드</title>
+<meta name="description" content="자율 실습 시간에 뭘 만들지 고르는 보드예요. 형태와 직무로 골라 보고 프롬프트를 복사해요.">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #111827;
+    --muted: #5b6472;
+    --line: #e4e7ec;
+    --accent: #0a7cff;
+    --accent-ink: #0873ad;
+    --accent-soft: #e8f5fd;
+    --ok: #0f8a4b;
+    --ok-soft: #e7f6ee;
+    --bad: #d6336c;
+    --bad-soft: #fdecf2;
+    --panel: #f6f8fb;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 16px 64px; }
+  .toplink { display: inline-block; margin-bottom: 16px; font-size: 14px; color: var(--accent-ink); text-decoration: none; }
+  .toplink:hover { text-decoration: underline; }
+  header h1 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; letter-spacing: -0.02em; }
+  header p.lead { margin: 0 0 24px; color: var(--muted); font-size: 16px; }
+
+  .filters { display: grid; gap: 14px; margin-bottom: 24px; }
+  .band { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .band.forms { background: var(--accent-soft); border-color: #cbe8f8; }
+  .band h2 { margin: 0 0 10px; font-size: 15px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .band h2 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px;
+    font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .chip em { font-style: normal; color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .chip[aria-pressed="true"] em { color: #d6efff; }
+  .chip:focus-visible, .copy:focus-visible, .demo :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .status { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+  .status button { border: 0; background: none; color: var(--accent-ink); cursor: pointer; padding: 0 4px; text-decoration: underline; font-size: 14px; }
+
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+  .card {
+    display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; background: #fff;
+    overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .card:hover { border-color: var(--accent); box-shadow: 0 6px 20px rgba(11, 143, 216, .12); }
+  .card .head { padding: 14px 16px 10px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tag { font-size: 12px; border-radius: 6px; padding: 2px 8px; background: #f1f3f6; color: var(--muted); }
+  .tag.form { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .card h3 { margin: 0 0 4px; font-size: 17px; letter-spacing: -0.01em; }
+  .card .desc { margin: 0; font-size: 14px; color: var(--muted); }
+  .card .foot {
+    margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-top: 1px solid var(--line); background: #fafbfc;
+  }
+  .card .foot span { font-size: 12px; color: var(--muted); }
+  .copy {
+    flex: none; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--accent); color: #fff;
+    font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .card.copied .copy { background: var(--ok); }
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; border: 1px dashed var(--line); border-radius: 16px; }
+
+  /* 미리보기 */
+  .demo {
+    margin: 0 12px 14px; padding: 12px; border-radius: 12px; background: var(--panel); border: 1px solid #edf0f4;
+    font-size: 13px; min-height: 196px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  }
+  .demo-label { font-size: 11px; color: var(--muted); letter-spacing: .02em; margin: 0 12px 6px; }
+  .demo p { margin: 0; }
+  .demo input, .demo select {
+    width: 100%; min-width: 0; padding: 5px 7px; border: 1px solid #d5dae1; border-radius: 7px; background: #fff; font-size: 13px;
+  }
+  .demo label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+  .demo label.inline { flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
+  .demo .chk label { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; cursor: pointer; }
+  .demo .chk input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  .demo .chk { display: grid; gap: 4px; }
+  .mini {
+    border: 0; border-radius: 8px; padding: 5px 10px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .mini.ghost { background: #fff; color: var(--ink); border: 1px solid #d5dae1; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .row.center { justify-content: center; }
+  .row input { flex: 1; width: auto; }
+  .hint { font-size: 12px; color: var(--muted); }
+  .hint.bad { color: var(--bad); font-weight: 600; }
+  .q { font-weight: 600; font-size: 13px; }
+  .form2, .form3 { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+  .form3 { grid-template-columns: 1fr 1.3fr 1.2fr; }
+  .result { display: flex; flex-wrap: wrap; gap: 4px 12px; background: #fff; border-radius: 8px; padding: 8px 10px; border: 1px solid #e6eaef; }
+  .result strong { color: var(--accent-ink); }
+  .result.good { color: var(--ok); background: var(--ok-soft); border-color: transparent; font-weight: 600; }
+  .result.bad { color: var(--bad); background: var(--bad-soft); border-color: transparent; font-weight: 600; }
+  .doc { background: #fff; border: 1px solid #e6eaef; border-radius: 8px; padding: 10px; line-height: 1.6; flex: 1; }
+
+  .kb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex: 1; }
+  .kb-col { background: #fff; border: 1px solid #e6eaef; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .kb-col b { font-size: 11px; color: var(--muted); }
+  .kb-item { text-align: left; border: 1px solid #dfe4ea; border-left: 3px solid var(--accent); background: #fff; border-radius: 6px; padding: 4px 6px; font-size: 12px; cursor: pointer; word-break: keep-all; }
+  .kb-item.hot { border-left-color: var(--bad); }
+  .kb-item:hover { background: var(--accent-soft); }
+
+  .sl {
+    aspect-ratio: 16 / 9; width: 100%; border-radius: 8px; background: #fff; border: 1px solid #e6eaef; padding: 12px 14px;
+    display: flex; flex-direction: column; justify-content: center; gap: 4px; cursor: pointer; overflow: hidden;
+  }
+  .sl small { color: var(--accent-ink); font-weight: 600; font-size: 11px; }
+  .sl h4 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+  .sl p { color: var(--muted); font-size: 12px; }
+  .sl.dark { background: #0f1b2a; border-color: #0f1b2a; color: #fff; }
+  .sl.dark small { color: #6cc6f5; }
+  .sl.dark p { color: #b7c3d0; }
+  .mbars { display: flex; align-items: flex-end; gap: 10px; height: 48px; }
+  .mbars span { width: 26px; background: var(--accent); border-radius: 4px 4px 0 0; }
+  .dots { display: flex; gap: 5px; flex: 1; justify-content: center; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #cfd6de; }
+  .dots i.on { background: var(--accent); }
+
+  .tbl { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; font-size: 12px; table-layout: fixed; }
+  .tbl th, .tbl td { padding: 5px 6px; border-bottom: 1px solid #eef1f4; text-align: left; }
+  .tbl th { color: var(--muted); font-weight: 600; background: #fafbfc; }
+  .tbl tr.win td { background: var(--accent-soft); font-weight: 700; color: var(--accent-ink); }
+  .tbl input { padding: 3px 5px; font-size: 12px; }
+  .tbl td.rate { display: flex; align-items: center; gap: 4px; }
+  .prog { display: block; height: 8px; background: #e3e8ee; border-radius: 99px; overflow: hidden; }
+  .prog .fill { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .2s ease; }
+  .prog.sm { flex: 1; height: 6px; }
+  .prog.bad .fill { background: var(--bad); }
+  .rate .pct { font-size: 11px; width: 34px; text-align: right; }
+  .vac th.clash { color: var(--bad); }
+  .vac td { padding: 3px; }
+  .vac td button { width: 100%; height: 22px; border: 1px dashed #d5dae1; background: #fff; border-radius: 5px; font-size: 11px; cursor: pointer; }
+  .vac td button.on { background: var(--accent); border: 0; color: #fff; }
+
+  .fc {
+    flex: 1; min-height: 110px; border: 1px solid #e6eaef; border-radius: 10px; background: #fff; cursor: pointer; padding: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  }
+  .fc small { font-size: 11px; color: var(--muted); }
+  .fc strong { font-size: 18px; word-break: keep-all; }
+  .fc.back { background: var(--accent-soft); border-color: #cbe8f8; }
+  .fc.back strong { font-size: 13px; font-weight: 500; line-height: 1.55; }
+
+  .cn-wrap { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .cn {
+    aspect-ratio: 1 / 1; width: 100%; border-radius: 8px; color: #fff; padding: 12px; display: flex; flex-direction: column; justify-content: space-between;
+    transition: background .2s ease;
+  }
+  .cn small { font-size: 9px; opacity: .75; }
+  .cn strong { font-size: 15px; line-height: 1.3; word-break: keep-all; }
+  .cn span { font-size: 10px; opacity: .8; }
+  .cn-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .sw { display: flex; gap: 6px; }
+  .sw button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #d5dae1; cursor: pointer; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .cal b { font-size: 10px; text-align: center; color: var(--muted); font-weight: 600; }
+  .cal button { border: 1px solid #e6eaef; background: #fff; border-radius: 5px; font-size: 11px; padding: 3px 0; cursor: pointer; position: relative; }
+  .cal button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+  .bars { display: grid; gap: 6px; }
+  .bar { position: relative; display: flex; justify-content: space-between; gap: 8px; border: 1px solid #dfe4ea; background: #fff; border-radius: 8px; padding: 8px 10px; cursor: pointer; overflow: hidden; text-align: left; font-size: 12px; }
+  .bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); transition: width .25s ease; }
+  .bar.top .fill { background: #c9e9fb; }
+  .bar .lab, .bar .pct { position: relative; }
+  .bar .pct { font-weight: 700; color: var(--accent-ink); white-space: nowrap; }
+
+  .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .scale button { border: 1px solid #d5dae1; background: #fff; border-radius: 8px; padding: 7px 0; cursor: pointer; font-weight: 700; }
+  .scale button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .scale-lab { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+  .floor { display: grid; grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: auto auto auto; gap: 5px; background: #fff; border: 1px solid #e6eaef; border-radius: 8px; padding: 6px; }
+  .rm { border: 1px solid #b9e2a8; background: var(--ok-soft); border-radius: 6px; padding: 6px; text-align: left; cursor: pointer; display: flex; flex-direction: column; min-width: 0; }
+  .rm b { font-size: 11px; word-break: keep-all; }
+  .rm small { font-size: 10px; color: var(--ok); }
+  .rm.busy { background: var(--bad-soft); border-color: #f3b8cc; }
+  .rm.busy small { color: var(--bad); }
+  .rm.a { grid-row: 1 / 3; }
+  .rm.e { grid-column: 2 / 4; }
+  .hall { grid-column: 1 / 4; text-align: center; font-size: 10px; color: var(--muted); background: repeating-linear-gradient(90deg, #f1f3f6 0 8px, #fff 8px 16px); border-radius: 4px; padding: 2px; }
+  .rm.d { grid-column: 3; grid-row: 2; }
+
+  .roul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .roul span { background: #fff; border: 1px solid #e6eaef; border-radius: 8px; text-align: center; padding: 10px 0; font-weight: 600; transition: background .08s; }
+  .roul span.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .row .result { flex: 1; }
+
+  .clock { font-size: 44px; font-weight: 800; text-align: center; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.1; padding: 8px 0; }
+  .clock.bad { color: var(--bad); }
+
+  .opts { display: grid; gap: 5px; }
+  .opts button { text-align: left; border: 1px solid #d5dae1; background: #fff; border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: 12px; }
+  .opts button.good { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 700; }
+  .opts button.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .demo .hint .mini { margin-left: 6px; }
+
+  .chat { flex: 1; display: flex; flex-direction: column; gap: 5px; max-height: 128px; overflow-y: auto; background: #fff; border: 1px solid #e6eaef; border-radius: 8px; padding: 8px; }
+  .chat p { max-width: 85%; padding: 5px 9px; border-radius: 10px; font-size: 12px; }
+  .chat .bot { background: #f1f3f6; align-self: flex-start; }
+  .chat .me { background: var(--accent); color: #fff; align-self: flex-end; }
+
+  .guide { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 20px; }
+  .guide h2 { font-size: 16px; margin: 0 0 10px; }
+  .guide ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .guide b { color: var(--ink); }
+  .guide .back { display: inline-block; margin-top: 16px; font-size: 14px; color: var(--accent-ink); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0;
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px;
+    transition: opacity .2s ease, transform .2s ease; pointer-events: none; z-index: 10;
+    max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 480px) {
+    .wrap { padding-top: 22px; }
+    header h1 { font-size: 23px; }
+    .chip { padding: 5px 10px; font-size: 13px; }
+    .cn-wrap { grid-template-columns: 120px minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="toplink" href="../board/">업무 차트 보드로 가기</a>
+  <header>
+    <h1>HTML 서비스 아이디어 보드</h1>
+    <p class="lead">뭘 만들지 막히면 형태부터 골라 보세요. 카드 안 미리보기는 실제로 눌러 볼 수 있고, 프롬프트 복사를 누르면 AI에게 줄 요청문이 복사돼요.</p>
+  </header>
+
+  <section class="filters" aria-label="필터">
+    <div class="band forms">
+      <h2>먼저 형태를 고르세요 <small>같은 업무도 형태를 바꾸면 전혀 다른 서비스가 돼요</small></h2>
+      <div class="chips" id="formChips"></div>
+    </div>
+    <div class="band">
+      <h2>내 직무 <small>내 일에 가까운 카드만 보기</small></h2>
+      <div class="chips" id="jobChips"></div>
+    </div>
+  </section>
+
+  <p class="status" id="status" aria-live="polite"></p>
+  <main class="grid" id="grid" aria-label="아이디어 카드 목록"></main>
+
+  <section class="guide">
+    <h2>만들 때 기억할 3가지</h2>
+    <ol>
+      <li><b>형태를 바꿔 보기.</b> 같은 업무도 계산기, 체크리스트, 게임으로 만들면 쓰임이 달라져요. 하나 만들었으면 다른 형태로 한 번 더 요청해 보세요.</li>
+      <li><b>내 데이터는 가상으로.</b> 고객 이름, 금액, 사내 자료는 비슷하게 지어낸 값으로 넣고 시작하세요.</li>
+      <li><b>결과물은 파일 하나로 저장해 공유.</b> 완성된 HTML 파일 하나를 메일이나 메신저로 보내면 동료도 바로 열어 쓸 수 있어요.</li>
+    </ol>
+    <a class="back" href="../board/">업무 차트 보드도 보기</a>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="ideas.js"></script>
+<script>
+  // 받침이 있으면 을, 없으면 를
+  function eul(word) {
+    const c = word.charCodeAt(word.length - 1);
+    if (c < 0xac00 || c > 0xd7a3) return "을";
+    return (c - 0xac00) % 28 ? "을" : "를";
+  }
+  function buildPrompt(it) {
+    return [
+      "HTML 파일 하나로 " + it.title + eul(it.title) + " 만들어 줘.",
+      "",
+      "쓰는 사람: " + it.who,
+      "입력: " + it.input,
+      "결과: " + it.output,
+      "기능 3개:",
+      "1) " + it.features[0],
+      "2) " + it.features[1],
+      "3) " + it.features[2],
+      "조건: 외부 서버 없이 브라우저에서만 동작, 입력값은 이 기기에만 저장, 모바일에서도 보기 좋게",
+      "내 업무에 맞게 바꿀 점: (여기에 적기, 예: " + it.custom + ")",
+      "",
+      "다 만들면 내가 직접 눌러 볼 확인 목록 3개도 같이 줘."
+    ].join("\n");
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* 아래 방법으로 다시 */ }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:-1000px;opacity:0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  const toast = document.getElementById("toast");
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+
+  const state = { form: "", job: "" };
+  const grid = document.getElementById("grid");
+  const statusEl = document.getElementById("status");
+  const cards = [];
+
+  window.IDEAS.forEach((it) => {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.dataset.form = it.form;
+    card.dataset.job = it.job;
+    card.innerHTML =
+      '<div class="head"><div class="tags"><span class="tag form"></span><span class="tag job"></span></div><h3></h3><p class="desc"></p></div>' +
+      '<p class="demo-label">미리보기, 눌러 보세요</p><div class="demo"></div>' +
+      '<div class="foot"><span>AI 채팅에 붙여 넣기</span><button type="button" class="copy">프롬프트 복사</button></div>';
+    card.querySelector(".tag.form").textContent = it.form;
+    card.querySelector(".tag.job").textContent = it.job;
+    card.querySelector("h3").textContent = it.title;
+    card.querySelector(".desc").textContent = it.desc;
+    try { it.demo(card.querySelector(".demo")); } catch (e) { console.error(it.title, e); }
+    const btn = card.querySelector(".copy");
+    btn.setAttribute("aria-label", it.title + " 프롬프트 복사");
+    btn.addEventListener("click", async () => {
+      const ok = await copyText(buildPrompt(it));
+      if (ok) {
+        card.classList.add("copied");
+        btn.textContent = "복사됨";
+        showToast(it.title + " 프롬프트가 복사됐어요");
+        setTimeout(() => { card.classList.remove("copied"); btn.textContent = "프롬프트 복사"; }, 1800);
+      } else {
+        showToast("복사가 막혔어요. 다른 브라우저로 열어 주세요");
+      }
+    });
+    grid.appendChild(card);
+    cards.push(card);
+  });
+  const empty = document.createElement("p");
+  empty.className = "empty";
+  empty.textContent = "이 조합은 아직 카드가 없어요. 형태나 직무를 하나 풀어 보세요. 없는 조합이야말로 직접 만들어 볼 기회예요.";
+  grid.appendChild(empty);
+
+  function makeChips(boxId, key, list) {
+    const box = document.getElementById(boxId);
+    ["", ...list].forEach((name) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.dataset.value = name;
+      b.textContent = name || "전체";
+      const n = name ? window.IDEAS.filter((it) => it[key] === name).length : window.IDEAS.length;
+      const em = document.createElement("em");
+      em.textContent = n;
+      b.appendChild(em);
+      b.addEventListener("click", () => { state[key] = state[key] === name ? "" : name; apply(); });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  const formBox = makeChips("formChips", "form", window.IDEA_FORMS);
+  const jobBox = makeChips("jobChips", "job", window.IDEA_JOBS);
+
+  function apply() {
+    formBox.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.value === state.form)));
+    jobBox.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.value === state.job)));
+    let shown = 0;
+    cards.forEach((c) => {
+      const ok = (!state.form || c.dataset.form === state.form) && (!state.job || c.dataset.job === state.job);
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    empty.hidden = shown > 0;
+    statusEl.textContent = "";
+    statusEl.append("아이디어 " + shown + "개");
+    if (state.form || state.job) {
+      statusEl.append(" (" + [state.form, state.job].filter(Boolean).join(", ") + ")");
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.textContent = "필터 풀기";
+      reset.addEventListener("click", () => { state.form = ""; state.job = ""; apply(); });
+      statusEl.append(reset);
+    }
+  }
+  apply();
+</script>
+</body>
+</html>
