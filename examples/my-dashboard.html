@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>영업팀 주간 대시보드</title>
+<!-- 1) 번들 한 줄. 배포 뒤에는 CDN 주소로 바꿔요 -->
+<script src="../dist/ztd-charts-html.js"></script>
+<style>
+  body { margin: 0; background: #fff; color: #111827; font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 32px 16px 56px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  p { margin: 0 0 24px; color: #5b6472; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .wide { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>영업팀 주간 대시보드</h1>
+  <p>11월 넷째 주 기준(가상의 예시 데이터)</p>
+
+  <div class="grid">
+    <!-- 2) 보드에서 복사한 spec을 내 데이터로 바꿔 넣은 것 -->
+    <div class="wide" data-ztd-chart>
+{"type":"line","data":[{"month":"7월","year":"작년","sales":3.2},{"month":"7월","year":"올해","sales":3.9},{"month":"8월","year":"작년","sales":3.0},{"month":"8월","year":"올해","sales":4.2},{"month":"9월","year":"작년","sales":3.4},{"month":"9월","year":"올해","sales":4.6},{"month":"10월","year":"작년","sales":3.6},{"month":"10월","year":"올해","sales":4.8},{"month":"11월","year":"작년","sales":3.8},{"month":"11월","year":"올해","sales":5.5}],"encoding":{"x":"month","y":"sales","series":"year"},"options":{"locale":"ko-KR","unit":"억","highlight":"올해"},"card":{"number":"01","title":"월별 매출","subtitle":"하반기 매출(억 원), 작년과 비교","takeaway":"11월 매출이 작년보다 45% 높아요","legend":"auto"}}
+    </div>
+
+    <div data-ztd-chart>
+{"type":"funnel","data":[{"stage":"문의","count":96},{"stage":"상담","count":58},{"stage":"제안서","count":31},{"stage":"계약","count":12}],"encoding":{"label":"stage","value":"count"},"options":{"locale":"ko-KR","unit":"건"},"card":{"number":"02","title":"이번 달 영업 단계","subtitle":"단계별 건수(건)","takeaway":"제안서에서 계약까지 39%가 이어졌어요"}}
+    </div>
+
+    <div data-ztd-chart>
+{"type":"gauge","data":[{"label":"11월 목표","value":86,"target":100}],"encoding":{"value":"value","target":"target"},"options":{"locale":"ko-KR","label":"달성률","unit":"%"},"card":{"number":"03","title":"11월 목표 달성","subtitle":"월 매출 목표 대비(%)","takeaway":"목표까지 14%p 남았어요"}}
+    </div>
+  </div>
+</div>
+</body>
+</html>
