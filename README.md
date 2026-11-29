@@ -18,6 +18,7 @@ spec 형식: [llms.txt](https://charts.ztd.app/llms.txt), [JSON Schema](https://
 
 자율 실습 시간에 뭘 만들지 막힐 때 여는 보드예요. 형태 15가지와 직무 8개로 걸러 보고, 카드 안 미리보기를 눌러 본 뒤 프롬프트를 복사해 AI 채팅에 붙여 넣어요.
 아이디어 보드 주소: https://stanlee7.github.io/ztd-charts-html/ideas/
+건설 현장 보드 주소: https://stanlee7.github.io/ztd-charts-html/construction/
 
 ## 다시 만들기
 
